@@ -1,0 +1,24 @@
+import { User } from "../models/user.model.js";
+
+export const authMiddleware = (req, res, next) => {
+  try {
+    const userId = req.params;
+
+    if (!userId) {
+      return res.status(401).json({ message: "User Is Not Authorized" });
+    }
+
+    const user = User.findById(userId);
+
+    if (!user) {
+      return res.status(401).json({ message: "User Is Not Authorized" });
+    }
+
+    req.user = user.id;
+
+    next();
+  } catch (error) {
+    console.log("Failed To Authenticate User ::", error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};

@@ -1,33 +1,41 @@
-import mongoose from 'mongoose'
+import mongoose from "mongoose";
 
-const userSchema = new mongoose.Schema({
-    username : {
-        type : String,
-        required : true,
-        unique : true,
+const userSchema = new mongoose.Schema(
+  {
+    username: {
+      type: String,
+      required: true,
+      unique: true,
     },
-    password : {
-        type: String,
-        required : true,
+    password: {
+      type: String,
+      required: true,
     },
     profilePhoto: {
-        type : String,
+      type: String,
     },
-    isOnline : {
-        type : Boolean,
-        default : false,
+    lastSeen: {
+      type: Date,
     },
-    lastSeen : {
-        type : Date,
+    bio: {
+      type: String,
     },
-    Bio : {
-        type : String,
+    isNotificationOn: {
+      type: Boolean,
+      default: true,
     },
-    isNotificationOn : {
-        type : Boolean,
-        default :true
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
     },
-},{timestamps:true})
+    devices: [
+      {
+        type: String,
+      },
+    ],
+  },
+  { timestamps: true }
+);
 
-
-export const User = mongoose.model("User",userSchema)
+export const User = mongoose.model("User", userSchema);
