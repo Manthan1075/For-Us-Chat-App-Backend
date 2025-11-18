@@ -1,36 +1,34 @@
 import fs from "fs";
-import ImageKit from "imagekit";
 import path from "path";
+import ImageKit from "imagekit";
+import { deleteLocalFile } from "../middleware/multer.middleware.js";
 
-const imageKit = new ImageKit({
-  publicKey: "public_Z+C7wJNDUnLZbxHWnq10BJpaY7A=",
-  privateKey: "private_GZP7Te1reNdojC5Ikx6mM3jqJZo=",
-  urlEndpoint: "https://ik.imagekit.io/mdzya242z",
-});
-async function uploadImage(relativePath) {
+
+export async function uploadImage(filePath) {
+  const imageKit = new ImageKit({
+    publicKey: process.env.IMAGE_KIT_PUBLIC_KEY,
+    privateKey: process.env.IMAGE_KIT_PRIVATE_KEY,
+    urlEndpoint: process.env.IMAGE_KIT_URL_ENDPOINT,
+  });
+  const absolute = path.resolve(filePath);
+
   try {
-    const absolutePath = path.resolve(relativePath);
-    console.log("Absolute Path:", absolutePath);
-
-    if (!fs.existsSync(absolutePath)) {
-      throw new Error("File not found at: " + absolutePath);
+    if (!fs.existsSync(absolute)) {
+      throw new Error("File not found: " + absolute);
     }
 
-    const fileBuffer = fs.readFileSync(absolutePath);
-    const base64File = fileBuffer.toString("base64");
-    const response = await imageKit.upload({
-      file: base64File,
-      fileName: `${Date.now()}-image.png`,
+    const base64 = fs.readFileSync(absolute, { encoding: "base64" });
+
+    const result = await imageKit.upload({
+      file: base64,
+      fileName: `${Date.now()}-${path.basename(filePath)}`,
     });
 
-    console.log("Image Uploaded : ", response);
-
-    return response;
-  } catch (error) {
-    console.error("UPLOAD FAILED ::", error.message);
-    throw error;
+    return result;
+  } catch (err) {
+    console.error("UPLOAD FAILED:", err.message);
+    throw err;
+  } finally {
+    deleteLocalFile(filePath);
   }
 }
-
-
-export { uploadImage };

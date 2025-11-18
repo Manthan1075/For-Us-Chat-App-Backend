@@ -2,7 +2,7 @@ import { User } from "../models/user.model.js";
 
 export const adminAuth = async (req, res, next) => {
   try {
-    const userId = req.userId;
+    const userId = req.body.addedBy;
 
     if (!userId) {
       return res
@@ -15,10 +15,10 @@ export const adminAuth = async (req, res, next) => {
     if (!user) {
       return res
         .status(404)
-        .json({ success: false, message: "User Not Found" });
+        .json({ success: false, message: "Unauthorized: User Not Found" });
     }
 
-    if (user.role !== "user") {
+    if (user.role === "user") {
       return res
         .status(403)
         .json({ success: false, message: "Access Denied: Admins Only" });

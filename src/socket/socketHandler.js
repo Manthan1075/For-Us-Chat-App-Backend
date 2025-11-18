@@ -1,16 +1,16 @@
-import { Server } from "socket.io";
-import cors from 'cors'
+import { addUser, removeUser } from "./userMap.js";
 
-export default socketHandler = (server) => {
-    const io = new Server(server,{
-        cors: {
-            origin: "*",
-            methods: ["GET", "POST"]
-        }
+export const socketHandler = (io) => {
+  io.on("connection", (socket) => {
+    console.log("New client connected:", socket.id);
+
+    socket.on("user_connected", (userid) => {
+      addUser(userid, socket.id);
     });
+  });
 
-    io.on("connection",(socket) => {
-        
-    })
-
-}
+  io.on("disconnect", (socket) => {
+    removeUser(socket.id);
+    console.log("Client disconnected:", socket.id);
+  });
+};

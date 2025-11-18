@@ -12,9 +12,9 @@ export const createUser = async (req, res) => {
       });
     }
 
-    const exportingUser = User.findOne({ username });
+    const existingUser = await User.findOne({ username });
 
-    if (exportingUser) {
+    if (existingUser) {
       return res.status(409).json({
         success: false,
         message: "Username already exists.",
@@ -112,7 +112,9 @@ export const getUserProfile = async (req, res) => {
 export const updateUserProfile = async (req, res) => {
   try {
     const { username, bio } = req.body;
-    const profilePhoto = req.file ? req.file.path : null;
+    const profilePhoto = req.file.path || null;
+    console.log("Req.files ::", req.file);
+
     const { userId } = req.params;
 
     if (!userId) {
@@ -139,13 +141,24 @@ export const updateUserProfile = async (req, res) => {
       });
     }
 
-    const updatedProfilePhoto = await uploadImage(profilePhoto);
+    const existingUsername = await User.findOne({ username });
 
-    if (!updatedProfilePhoto) {
-      return res.status(500).json({
+    if (existingUsername && existingUsername._id.toString() !== userId) {
+      return res.status(409).json({
         success: false,
-        message: "Failed to upload profile photo.",
+        message: "Username already exists.",
       });
+    }
+
+    let updatedProfilePhoto = {};
+    if (profilePhoto) {
+      updatedProfilePhoto = await uploadImage(profilePhoto);
+      if (!updatedProfilePhoto) {
+        return res.status(500).json({
+          success: false,
+          message: "Failed to upload profile photo.",
+        });
+      }
     }
 
     user.username = username || user.username;
@@ -328,7 +341,7 @@ export const changePassword = async (req, res) => {
 };
 
 export const getAllUsers = async (req, res) => {
-  try { 
+  try {
     const users = await User.find().select("-password");
 
     return res.status(200).json({
