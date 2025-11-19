@@ -46,7 +46,7 @@ export const sendMsg = async (req, res) => {
       if (!imageUrl) {
         return res.status(500).json({
           success: false,
-          message: "Failed to upload image.",
+          message: "Failed to Send image.",
         });
       }
     }
@@ -70,13 +70,13 @@ export const sendMsg = async (req, res) => {
         {
           message: newMessage,
         },
-        (ack) => {
+        async (ack) => {
           if (ack) {
             newMessage.isDelivered = true;
-            newMessage.save();
+            await newMessage.save();
           } else {
             newMessage.isDelivered = false;
-            newMessage.save();
+            await newMessage.save();
           }
         }
       );
@@ -91,6 +91,316 @@ export const sendMsg = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "An error occurred while storing the message.",
+      error: error.message,
+    });
+  }
+};
+
+export const editMsg = async (req, res) => {
+  try {
+    const { text } = req.body;
+    const messageId = req.params.id;
+
+    if (!text) {
+      return res.status(404).json({
+        success: false,
+        message: "Message Required.",
+      });
+    }
+
+    if (!messageId) {
+      return res.status(400).json({
+        success: false,
+        message: "Message Not Found.",
+      });
+    }
+
+    const message = await Message.findById(messageId);
+
+    if (!message) {
+      return res.status(400).json({
+        success: false,
+        message: "Message Not Found.",
+      });
+    }
+
+    message.edits.push(message.text);
+    message.text = text;
+    message.isSeen = false;
+    message.isEdited = true;
+    message.isDelivered = false;
+
+    message.save();
+
+    const receiverSocketId = getSocketId(message.receiver);
+
+    if (receiverSocketId) {
+      req.io.to(receiverSocketId).emit(
+        "receive_message",
+        {
+          message: message,
+        },
+        (ack) => {
+          if (ack) {
+            message.isDelivered = true;
+            message.save();
+          } else {
+            message.isDelivered = false;
+            message.save();
+          }
+        }
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Message Edited Successfully.",
+      data: message,
+    });
+  } catch (error) {
+    console.log("Error While Updating Message ::", error);
+
+    res.status(500).json({
+      success: false,
+      message: "An error occurred while editing the message.",
+      error: error.message,
+    });
+  }
+};
+
+export const deleteMsg = async (req, res) => {
+  try {
+    const messageId = req.params.messageId;
+
+    if (!messageId) {
+      return res.status(400).json({
+        success: false,
+        message: "Message ID is required.",
+      });
+    }
+
+    const message = await Message.findById(messageId);
+
+    if (!message) {
+      return res.status(404).json({
+        success: false,
+        message: "Message not found.",
+      });
+    }
+
+    message.isDeleted = true;
+    await message.save();
+
+    const receiverSocketId = getSocketId(message.receiver);
+
+    if (receiverSocketId) {
+      req.io.to(receiverSocketId).emit("delete_message", {
+        messageId: messageId,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Message deleted successfully.",
+    });
+  } catch (error) {
+    console.log("Error While Deleting Message ::", error);
+    return res.status(500).json({
+      success: false,
+      message: "An error occurred while deleting the message.",
+    });
+  }
+};
+
+export const getMessages = async (req, res) => {
+  try {
+    const { page = 1, limit = 25, isOnlyHighlighted, date } = req.query;
+    const { senderId } = req.body;
+    const receiverId = req.user.id;
+
+    if (!senderId) {
+      return res.status(400).json({
+        success: false,
+        message: "Sender Not Found!.",
+      });
+    }
+
+    const skip = (page - 1) * limit;
+
+    const filter = {
+      $or: [
+        { sender: senderId, receiver: receiverId }, // A → B
+        { sender: receiverId, receiver: senderId }, // B → A
+      ],
+    };
+
+    if (isOnlyHighlighted === "true") {
+      filter.isHighlighted = true;
+    }
+
+    if (date) {
+      filter.createdAt = {
+        $gte: new Date(new Date(date).setHours(0, 0, 0, 0)),
+        $lt: new Date(new Date(date).setHours(23, 59, 59, 999)),
+      };
+    }
+
+    const messages = await Message.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(Number(skip))
+      .limit(Number(limit));
+
+    const totalCount = await Message.countDocuments(filter);
+
+    return res.status(200).json({
+      success: true,
+      message: "Messages fetched successfully.",
+      data: messages,
+      pagination: {
+        currentPage: Number(page),
+        limit: Number(limit),
+        totalMessages: totalCount,
+        totalPages: Math.ceil(totalCount / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Error While Getting Messages ::", error);
+    return res.status(500).json({
+      success: false,
+      message: "An error occurred while retrieving messages.",
+    });
+  }
+};
+
+export const markAsSeen = async (req, res) => {
+  try {
+    const { senderId } = req.body;
+    const receiverId = req.user.id;
+
+    if (!senderId) {
+      return res.status(400).json({
+        success: false,
+        message: "Sender ID is required.",
+      });
+    }
+
+    const result = await Message.updateMany(
+      {
+        sender: senderId,
+        receiver: receiverId,
+        isSeen: false,
+      },
+      { $set: { isSeen: true } }
+    );
+
+    const senderSocketId = getSocketId(senderId);
+
+    if (senderSocketId) {
+      req.io.to(senderSocketId).emit("messages_seen", {
+        senderId: senderId,
+        receiverId: receiverId,
+        messageSeen: true,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Messages marked as seen successfully.",
+      modifiedCount: result.modifiedCount,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Error marking messages as seen.",
+      error: error.message,
+    });
+  }
+};
+
+export const reactOnMsg = async (req, res) => {
+  try {
+    const { senderId, reaction } = req.body;
+    const messageId = req.params.messageId;
+    const receiverId = req.user.id;
+
+    if (!senderId) {
+      return res.status(400).json({
+        success: false,
+        message: "Sender ID is required.",
+      });
+    }
+
+    const result = await Message.findByIdAndUpdate(messageId, {
+      $set: { reaction: reaction },
+    });
+
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: "Failed To React On Message.",
+      });
+    }
+
+    const senderSocketId = getSocketId(senderId);
+
+    if (senderSocketId) {
+      req.io.to(senderSocketId).emit("message_reacted", {
+        messageId,
+        reaction: reaction,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Reaction added to the message successfully.",
+      modifiedCount: result.modifiedCount,
+    });
+  } catch (error) {}
+};
+
+export const toggleHighlightMsg = async (req, res) => {
+  try {
+    const messageId = req.params.messageId;
+
+    if (!messageId) {
+      return res.status(400).json({
+        success: false,
+        message: "Message ID is required.",
+      });
+    }
+
+    const message = await Message.findById(messageId);
+
+    if (!message) {
+      return res.status(404).json({
+        success: false,
+        message: "Message not found.",
+      });
+    }
+
+    message.isHighlighted = !message.isHighlighted;
+    await message.save();
+
+    const receiverSocketId = getSocketId(message.receiver);
+
+    if (receiverSocketId) {
+      req.io.to(receiverSocketId).emit("highlight_message", {
+        messageId: messageId,
+        isHighlighted: message.isHighlighted,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Message ${
+        message.isHighlighted ? "highlighted" : "unhighlight"
+      } successfully.`,
+      data: message,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "An error occurred while toggling highlight on the message.",
       error: error.message,
     });
   }

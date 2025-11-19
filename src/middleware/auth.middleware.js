@@ -1,21 +1,20 @@
 import { User } from "../models/user.model.js";
 
-export const authMiddleware = (req, res, next) => {
+export const authMiddleware = async (req, res, next) => {
   try {
     const userId = req.params.userId || req.headers["userid"];
-
 
     if (!userId) {
       return res.status(401).json({ message: "User Is Not Authorized" });
     }
 
-    const user = User.findById(userId);
+    const user = await User.findById(userId);
 
     if (!user) {
       return res.status(401).json({ message: "User Is Not Authorized" });
     }
 
-    req.user = user.id;
+    req.user = user;
 
     next();
   } catch (error) {
