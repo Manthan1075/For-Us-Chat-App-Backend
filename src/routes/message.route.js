@@ -18,8 +18,8 @@ router.route("/send-message").post(sendMsg);
 router.route("/edit-message/:messageId").put(editMsg);
 router.route("/delete-message/:messageId").delete(deleteMsg);
 router.route("/get-messages").get(getMessages);
-router.route("/mark-as-seen").post(markAsSeen);
-router.route("/react-on-message/:messageId").post(reactOnMsg);
-router.route("/toggle-highlight/:messageId").post(toggleHighlightMsg);
+router.route("/mark-as-seen").put(markAsSeen);
+router.route("/react-on-message/:messageId").put(reactOnMsg);
+router.route("/toggle-highlight/:messageId").put(toggleHighlightMsg);
 
 export default router;

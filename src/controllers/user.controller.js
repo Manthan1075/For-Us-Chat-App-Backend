@@ -41,6 +41,7 @@ export const createUser = async (req, res) => {
 export const loginUser = async (req, res) => {
   try {
     const { username, password, device } = req.body;
+
     if (!username || !password) {
       return res.status(400).json({
         success: false,
@@ -113,7 +114,6 @@ export const updateUserProfile = async (req, res) => {
   try {
     const { username, bio } = req.body;
     const profilePhoto = req.file.path || null;
-    console.log("Req.files ::", req.file);
 
     const { userId } = req.params;
 
