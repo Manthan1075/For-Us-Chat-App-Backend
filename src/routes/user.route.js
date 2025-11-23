@@ -22,7 +22,7 @@ router.route("/get-profile/:userId").get(authMiddleware, getUserProfile);
 router.route("/get-all-users").get(authMiddleware, getAllUsers);
 router
   .route("/update-profile/:userId")
-  .put(upload.single("profilePhoto"), updateUserProfile);
+  .put(upload.single("profilePhoto"), authMiddleware, updateUserProfile);
 router.route("/delete-user/:userId").delete(authMiddleware, deleteUser);
 router.route("/change-password/:userId").put(authMiddleware, changePassword);
 router.route("/toggle-notification/:userId").put(authMiddleware, toggleNotification);

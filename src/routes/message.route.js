@@ -12,7 +12,6 @@ import { authMiddleware } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-router.use(authMiddleware);
 
 router.route("/send-message").post(sendMsg);
 router.route("/edit-message/:messageId").put(editMsg);

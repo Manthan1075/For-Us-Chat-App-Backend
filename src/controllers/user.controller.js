@@ -117,6 +117,14 @@ export const updateUserProfile = async (req, res) => {
 
     const { userId } = req.params;
 
+    console.log("I AM HERE :", {
+      username,
+      bio,
+      userId,
+      profilePhoto
+    });
+
+
     if (!userId) {
       return res.status(400).json({
         success: false,
@@ -206,9 +214,8 @@ export const toggleNotification = async (req, res) => {
     await user.save();
     return res.status(200).json({
       success: true,
-      message: `Notifications have been ${
-        user.isNotificationOn ? "enabled" : "disabled"
-      }.`,
+      message: `Notifications have been ${user.isNotificationOn ? "enabled" : "disabled"
+        }.`,
       isNotificationOn: user.isNotificationOn,
     });
   } catch (error) {
@@ -223,7 +230,7 @@ export const toggleNotification = async (req, res) => {
 
 export const updateLastSeen = async (req, res) => {
   try {
-    const { userId } = req.params;
+    const userId = req.user.id;
 
     if (!userId) {
       return res.status(400).json({
@@ -342,12 +349,49 @@ export const changePassword = async (req, res) => {
 
 export const getAllUsers = async (req, res) => {
   try {
-    const users = await User.find().select("-password");
+    const myId = req.user._id;
+
+    const users = await User.aggregate([
+      {
+        $match: {
+          _id: { $ne: myId }
+        }
+      },
+      {
+        $lookup: {
+          from: "messages",
+          localField: "_id",
+          foreignField: "sender",
+          as: "messagesFromUser",
+          pipeline: [
+            {
+              $match: {
+                receiver: myId,
+                isSeen: false,
+                isDeleted: false
+              }
+            }
+          ]
+        }
+      },
+      {
+        $addFields: {
+          unreadCount: { $size: "$messagesFromUser" }
+        }
+      },
+      {
+        $project: {
+          password: 0,
+          messagesFromUser: 0
+        }
+      },
+      { $sort: { username: 1 } }
+    ]);
 
     return res.status(200).json({
       success: true,
-      message: "User Fetched Successfully",
-      users: users,
+      message: "Users fetched successfully",
+      users
     });
   } catch (error) {
     console.error("Error fetching all users:", error);
@@ -358,3 +402,4 @@ export const getAllUsers = async (req, res) => {
     });
   }
 };
+

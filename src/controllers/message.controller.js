@@ -214,6 +214,7 @@ export const deleteMsg = async (req, res) => {
 
 export const getMessages = async (req, res) => {
   try {
+    console.log("QUERY PARAMS :");
     const { page = 1, limit = 25, isOnlyHighlighted, date } = req.query;
     const { senderId } = req.body;
     const receiverId = req.user.id;
@@ -229,8 +230,8 @@ export const getMessages = async (req, res) => {
 
     const filter = {
       $or: [
-        { sender: senderId, receiver: receiverId }, // A → B
-        { sender: receiverId, receiver: senderId }, // B → A
+        { sender: senderId, receiver: receiverId },
+        { sender: receiverId, receiver: senderId },
       ],
     };
 
@@ -355,7 +356,7 @@ export const reactOnMsg = async (req, res) => {
       message: "Reaction added to the message successfully.",
       modifiedCount: result.modifiedCount,
     });
-  } catch (error) {}
+  } catch (error) { }
 };
 
 export const toggleHighlightMsg = async (req, res) => {
@@ -392,9 +393,8 @@ export const toggleHighlightMsg = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: `Message ${
-        message.isHighlighted ? "highlighted" : "unhighlight"
-      } successfully.`,
+      message: `Message ${message.isHighlighted ? "highlighted" : "unhighlight"
+        } successfully.`,
       data: message,
     });
   } catch (error) {
