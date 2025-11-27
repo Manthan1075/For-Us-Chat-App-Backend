@@ -5,9 +5,11 @@ import { getSocketId } from "../socket/userMap.js";
 
 export const sendMsg = async (req, res) => {
   try {
-    const { text, receiver, isHighlighted, repliedOf } = req.body;
-    const image = req.file ? req.file.path : null;
+    const { text, receiver, repliedOf } = req.body;
     const sender = req.user.id;
+
+    console.log("Req Body In sendMsg :", req.body);
+
 
     if (!sender) {
       return res.status(400).json({
@@ -39,25 +41,11 @@ export const sendMsg = async (req, res) => {
       });
     }
 
-    let imageUrl = null;
-    if (image) {
-      imageUrl = await uploadImage(image);
-
-      if (!imageUrl) {
-        return res.status(500).json({
-          success: false,
-          message: "Failed to Send image.",
-        });
-      }
-    }
-
     const newMessage = new Message({
       text,
       sender,
       receiver,
-      isHighlighted: isHighlighted || false,
       repliedOf: repliedOf || null,
-      image: imageUrl || null,
     });
 
     await newMessage.save();
@@ -214,15 +202,15 @@ export const deleteMsg = async (req, res) => {
 
 export const getMessages = async (req, res) => {
   try {
-    console.log("QUERY PARAMS :");
     const { page = 1, limit = 25, isOnlyHighlighted, date } = req.query;
-    const { senderId } = req.body;
-    const receiverId = req.user.id;
+    const { senderId } = req.params;
+    const receiverId = req.user._id;
+    console.log("REQ QUERY :", req.query);
 
     if (!senderId) {
       return res.status(400).json({
         success: false,
-        message: "Sender Not Found!.",
+        message: "Sender not found!",
       });
     }
 
@@ -230,8 +218,8 @@ export const getMessages = async (req, res) => {
 
     const filter = {
       $or: [
-        { sender: senderId, receiver: receiverId },
         { sender: receiverId, receiver: senderId },
+        { sender: senderId, receiver: receiverId },
       ],
     };
 
@@ -253,9 +241,9 @@ export const getMessages = async (req, res) => {
 
     const totalCount = await Message.countDocuments(filter);
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
-      message: "Messages fetched successfully.",
+      message: "Messages fetched successfully",
       data: messages,
       pagination: {
         currentPage: Number(page),
@@ -264,14 +252,16 @@ export const getMessages = async (req, res) => {
         totalPages: Math.ceil(totalCount / limit),
       },
     });
+
   } catch (error) {
-    console.error("Error While Getting Messages ::", error);
-    return res.status(500).json({
+    console.error("Error while getting messages", error);
+    res.status(500).json({
       success: false,
-      message: "An error occurred while retrieving messages.",
+      message: "Internal server error",
     });
   }
 };
+
 
 export const markAsSeen = async (req, res) => {
   try {
@@ -405,3 +395,82 @@ export const toggleHighlightMsg = async (req, res) => {
     });
   }
 };
+
+
+export const sendImage = async (req, res) => {
+  try {
+    const { receiverId } = req.body
+    const image = req.file.path || null;
+    const userId = req.user._id;
+
+    if (!image) {
+      return res.status(400).json({
+        success: false,
+        message: "Image is required.",
+      });
+    }
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: "User Not Found!",
+      });
+    }
+
+    const uploadedImage = await uploadImage(image);
+
+    if (!uploadedImage) {
+      return res.status(400).json({
+        success: false,
+        message: "Failed To Sent a Image Please Try Again"
+      })
+    }
+
+    const response = await Message.create({
+      image: uploadedImage.url,
+      sender: userId,
+      receiver: receiverId,
+    })
+
+    if (!response) {
+      return res.status(400).json({
+        success: false,
+        message: "Failed To Sent a Image Please Try Again"
+      })
+    }
+
+    const receiverSocketId = getSocketId(receiverId);
+
+    if (receiverSocketId) {
+      req.io.to(receiverSocketId).emit(
+        "image_message",
+        {
+          image: uploadedImage.url,
+        },
+        async (ack) => {
+          if (ack) {
+            response.isDelivered = true;
+            await response.save();
+          } else {
+            response.isDelivered = false;
+            await response.save();
+          }
+        }
+      );
+    }
+
+
+    res.status(200).json({
+      success: true,
+      message: "Image Sent Successfully",
+      data: response,
+    });
+
+  } catch (error) {
+    console.log("Error While Uploading Image : ", error)
+    res.status(400).json({
+      success: false,
+      message: error.message || "Failed To Sent a Image Please Try Again"
+    })
+  }
+}

@@ -4,7 +4,7 @@ export const authMiddleware = async (req, res, next) => {
   try {
     const userId = req.params.userId || req.headers["userid"];
 
-    console.log("Authenticating User ID ::AUTH Middleware", userId);
+    // console.log("Authenticating User ID ::AUTH Middleware", userId);
 
     if (!userId) {
       return res.status(401).json({ message: "User Is Not Authorized" });
