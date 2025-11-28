@@ -18,9 +18,10 @@ const io = new Server(server, {
   },
 });
 
+app.use(attachIO(io));
+
 socketHandler(io);
 
-app.use(attachIO(io));
 
 connectDB()
   .then(() => {

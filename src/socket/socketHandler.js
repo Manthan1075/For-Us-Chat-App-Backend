@@ -12,7 +12,7 @@ export const socketHandler = (io) => {
 
     socket.on("disconnect", () => {
       removeUser(socket.id);
-
+      
       io.emit("online_users", getAllUsers());
     });
   });

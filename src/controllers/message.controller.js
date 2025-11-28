@@ -6,10 +6,7 @@ import { getSocketId } from "../socket/userMap.js";
 export const sendMsg = async (req, res) => {
   try {
     const { text, receiver, repliedOf } = req.body;
-    const sender = req.user.id;
-
-    console.log("Req Body In sendMsg :", req.body);
-
+    const sender = req.user._id;
 
     if (!sender) {
       return res.status(400).json({
@@ -52,22 +49,15 @@ export const sendMsg = async (req, res) => {
 
     const receiverSocketId = getSocketId(receiver);
 
-    if (receiverSocketId) {
+    if (receiverSocketId && req.io) {
       req.io.to(receiverSocketId).emit(
         "receive_message",
         {
           message: newMessage,
-        },
-        async (ack) => {
-          if (ack) {
-            newMessage.isDelivered = true;
-            await newMessage.save();
-          } else {
-            newMessage.isDelivered = false;
-            await newMessage.save();
-          }
         }
       );
+      newMessage.isDelivered = true;
+      await newMessage.save();
     }
 
     res.status(201).json({
@@ -76,6 +66,7 @@ export const sendMsg = async (req, res) => {
       data: newMessage,
     });
   } catch (error) {
+    console.log("Error While Storing Message ::", error);
     res.status(500).json({
       success: false,
       message: "An error occurred while storing the message.",
@@ -124,7 +115,7 @@ export const editMsg = async (req, res) => {
 
     if (receiverSocketId) {
       req.io.to(receiverSocketId).emit(
-        "receive_message",
+        "edit_message",
         {
           message: message,
         },
@@ -205,7 +196,6 @@ export const getMessages = async (req, res) => {
     const { page = 1, limit = 25, isOnlyHighlighted, date } = req.query;
     const { senderId } = req.params;
     const receiverId = req.user._id;
-    console.log("REQ QUERY :", req.query);
 
     if (!senderId) {
       return res.status(400).json({
@@ -261,7 +251,6 @@ export const getMessages = async (req, res) => {
     });
   }
 };
-
 
 export const markAsSeen = async (req, res) => {
   try {
@@ -395,7 +384,6 @@ export const toggleHighlightMsg = async (req, res) => {
     });
   }
 };
-
 
 export const sendImage = async (req, res) => {
   try {
