@@ -78,7 +78,8 @@ export const sendMsg = async (req, res) => {
 export const editMsg = async (req, res) => {
   try {
     const { text } = req.body;
-    const messageId = req.params.id;
+    const messageId = req.params.messageId;
+    console.log("Message :", messageId, text);
 
     if (!text) {
       return res.status(404).json({
