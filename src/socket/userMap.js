@@ -2,8 +2,6 @@ export const userMap = {};
 
 export const addUser = (userId, socketId) => {
   userMap[userId] = socketId;
-  console.log("NEW MAP :", userMap);
-
 };
 
 export const removeUser = (socketId) => {

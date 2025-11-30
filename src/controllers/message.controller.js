@@ -1,7 +1,6 @@
 import { Message } from "../models/message.model.js";
 import { User } from "../models/user.model.js";
 import { uploadImage } from "../utils/imagekit.js";
-import { getSocketId } from "../socket/userMap.js";
 
 export const sendMsg = async (req, res) => {
   try {
@@ -46,26 +45,6 @@ export const sendMsg = async (req, res) => {
     });
 
     await newMessage.save();
-
-    console.log("Try To Send Message Through Socket...");
-
-
-    const receiverSocketId = getSocketId(receiver);
-
-    console.log("Receiver Socket ID :", receiverSocketId);
-
-
-    if (receiverSocketId && req.io) {
-      req.io.to(receiverSocketId).emit(
-        "receive_message",
-        {
-          message: newMessage,
-        }
-      );
-      console.log("Message Sent Through Socket.");
-      newMessage.isDelivered = true;
-      await newMessage.save();
-    }
 
     res.status(201).json({
       success: true,
@@ -119,26 +98,6 @@ export const editMsg = async (req, res) => {
 
     message.save();
 
-    const receiverSocketId = getSocketId(message.receiver);
-
-    if (receiverSocketId) {
-      req.io.to(receiverSocketId).emit(
-        "edit_message",
-        {
-          message: message,
-        },
-        (ack) => {
-          if (ack) {
-            message.isDelivered = true;
-            message.save();
-          } else {
-            message.isDelivered = false;
-            message.save();
-          }
-        }
-      );
-    }
-
     res.status(200).json({
       success: true,
       message: "Message Edited Successfully.",
@@ -178,17 +137,11 @@ export const deleteMsg = async (req, res) => {
     message.isDeleted = true;
     await message.save();
 
-    const receiverSocketId = getSocketId(message.receiver);
-
-    if (receiverSocketId) {
-      req.io.to(receiverSocketId).emit("delete_message", {
-        messageId: messageId,
-      });
-    }
 
     return res.status(200).json({
       success: true,
       message: "Message deleted successfully.",
+      message
     });
   } catch (error) {
     console.log("Error While Deleting Message ::", error);
@@ -273,7 +226,6 @@ export const reactOnMsg = async (req, res) => {
   try {
     const { senderId, reaction } = req.body;
     const messageId = req.params.messageId;
-    const receiverId = req.user.id;
 
     if (!senderId) {
       return res.status(400).json({
@@ -282,32 +234,42 @@ export const reactOnMsg = async (req, res) => {
       });
     }
 
-    const result = await Message.findByIdAndUpdate(messageId, {
-      $set: { reaction: reaction },
-    });
+    if (!messageId) {
+      return res.status(400).json({
+        success: false,
+        message: "Message ID is required.",
+      });
+    }
 
-    if (!result) {
+    const message = await Message.findById(messageId);
+    if (!message) {
       return res.status(404).json({
         success: false,
-        message: "Failed To React On Message.",
+        message: "Message not found.",
       });
     }
 
-    const senderSocketId = getSocketId(senderId);
-
-    if (senderSocketId) {
-      req.io.to(senderSocketId).emit("message_reacted", {
-        messageId,
-        reaction: reaction,
-      });
+    if (reaction === null || reaction === undefined || reaction === "") {
+      message.reaction = undefined;
+    } else {
+      message.reaction = reaction;
     }
 
-    res.status(200).json({
+    await message.save();
+
+    return res.status(200).json({
       success: true,
-      message: "Reaction added to the message successfully.",
-      modifiedCount: result.modifiedCount,
+      message: "Reaction updated successfully.",
+      data: message,
     });
-  } catch (error) { }
+  } catch (error) {
+    console.error("Error while reacting on message:", error);
+    return res.status(500).json({
+      success: false,
+      message: "An error occurred while reacting on the message.",
+      error: error.message,
+    });
+  }
 };
 
 export const toggleHighlightMsg = async (req, res) => {
@@ -332,15 +294,6 @@ export const toggleHighlightMsg = async (req, res) => {
 
     message.isHighlighted = !message.isHighlighted;
     await message.save();
-
-    const receiverSocketId = getSocketId(message.receiver);
-
-    if (receiverSocketId) {
-      req.io.to(receiverSocketId).emit("highlight_message", {
-        messageId: messageId,
-        isHighlighted: message.isHighlighted,
-      });
-    }
 
     res.status(200).json({
       success: true,
@@ -398,27 +351,6 @@ export const sendImage = async (req, res) => {
         message: "Failed To Sent a Image Please Try Again"
       })
     }
-
-    const receiverSocketId = getSocketId(receiverId);
-
-    if (receiverSocketId) {
-      req.io.to(receiverSocketId).emit(
-        "image_message",
-        {
-          image: uploadedImage.url,
-        },
-        async (ack) => {
-          if (ack) {
-            response.isDelivered = true;
-            await response.save();
-          } else {
-            response.isDelivered = false;
-            await response.save();
-          }
-        }
-      );
-    }
-
 
     res.status(200).json({
       success: true,

@@ -1,18 +1,79 @@
-import { addUser, removeUser, getAllUsers } from "./userMap.js";
+import { User } from "../models/user.model.js";
+import { addUser, removeUser, getAllUsers, getSocketId } from "./userMap.js";
 
 export const socketHandler = (io) => {
   io.on("connection", (socket) => {
-
     const userId = socket.handshake.query.userId;
     addUser(userId, socket.id);
 
     io.emit("online_users", getAllUsers());
 
-    socket.broadcast.emit("user_online", userId);
+    socket.on("send_message", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
 
-    socket.on("disconnect", () => {
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("receive_message", data);
+      }
+    });
+
+    socket.on("edit_message", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("edit_message", data);
+      }
+    });
+
+    socket.on("delete_message", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("delete_message", data);
+      }
+    });
+
+    socket.on("message_reacted", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("message_reacted", data);
+      }
+    });
+
+    socket.on("highlight_message", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("highlight_message", data);
+      }
+    });
+
+    socket.on("image_message", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("image_message", data);
+      }
+    });
+
+    socket.on("seen_message", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("seen_message", data);
+      }
+    })
+
+    socket.on("typing", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("typing", data);
+      }
+    })
+
+    socket.on("disconnect", async () => {
       removeUser(socket.id);
-      
+
+      if (userId) {
+        await User.findByIdAndUpdate(userId, {
+          lastSeen: new Date(),
+        });
+      }
+
       io.emit("online_users", getAllUsers());
     });
   });
