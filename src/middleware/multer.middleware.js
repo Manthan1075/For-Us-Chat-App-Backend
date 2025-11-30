@@ -9,7 +9,6 @@ const __dirname = path.dirname(__filename);
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     const uploadPath = path.join(__dirname, "../../public/temp");
-    console.log("UPLOAD PATH:", uploadPath); 
     cb(null, uploadPath);
   },
 

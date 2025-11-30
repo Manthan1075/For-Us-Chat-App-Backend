@@ -352,7 +352,7 @@ export const sendImage = async (req, res) => {
       })
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Image Sent Successfully",
       data: response,
@@ -360,7 +360,7 @@ export const sendImage = async (req, res) => {
 
   } catch (error) {
     console.log("Error While Uploading Image : ", error)
-    res.status(400).json({
+    return res.status(400).json({
       success: false,
       message: error.message || "Failed To Sent a Image Please Try Again"
     })
