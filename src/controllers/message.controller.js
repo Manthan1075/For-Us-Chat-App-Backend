@@ -47,7 +47,13 @@ export const sendMsg = async (req, res) => {
 
     await newMessage.save();
 
+    console.log("Try To Send Message Through Socket...");
+
+
     const receiverSocketId = getSocketId(receiver);
+
+    console.log("Receiver Socket ID :", receiverSocketId);
+
 
     if (receiverSocketId && req.io) {
       req.io.to(receiverSocketId).emit(
@@ -56,6 +62,7 @@ export const sendMsg = async (req, res) => {
           message: newMessage,
         }
       );
+      console.log("Message Sent Through Socket.");
       newMessage.isDelivered = true;
       await newMessage.save();
     }
@@ -225,6 +232,15 @@ export const getMessages = async (req, res) => {
       };
     }
 
+    await Message.updateMany(
+      {
+        sender: senderId,
+        receiver: receiverId,
+        isSeen: false,
+      },
+      { $set: { isSeen: true } }
+    );
+
     const messages = await Message.find(filter)
       .sort({ createdAt: -1 })
       .skip(Number(skip))
@@ -249,51 +265,6 @@ export const getMessages = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Internal server error",
-    });
-  }
-};
-
-export const markAsSeen = async (req, res) => {
-  try {
-    const { senderId } = req.body;
-    const receiverId = req.user.id;
-
-    if (!senderId) {
-      return res.status(400).json({
-        success: false,
-        message: "Sender ID is required.",
-      });
-    }
-
-    const result = await Message.updateMany(
-      {
-        sender: senderId,
-        receiver: receiverId,
-        isSeen: false,
-      },
-      { $set: { isSeen: true } }
-    );
-
-    const senderSocketId = getSocketId(senderId);
-
-    if (senderSocketId) {
-      req.io.to(senderSocketId).emit("messages_seen", {
-        senderId: senderId,
-        receiverId: receiverId,
-        messageSeen: true,
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Messages marked as seen successfully.",
-      modifiedCount: result.modifiedCount,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Error marking messages as seen.",
-      error: error.message,
     });
   }
 };

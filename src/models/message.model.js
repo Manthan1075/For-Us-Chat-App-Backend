@@ -46,6 +46,10 @@ const messageSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    isSeen: {
+      type: Boolean,
+      default: false,
+    }
   },
   { timestamps: true }
 );

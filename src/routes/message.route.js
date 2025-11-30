@@ -3,7 +3,6 @@ import {
   deleteMsg,
   editMsg,
   getMessages,
-  markAsSeen,
   reactOnMsg,
   sendImage,
   sendMsg,
@@ -21,7 +20,6 @@ router.route("/edit-message/:messageId").put(editMsg);
 router.route('/send-image').post(upload.single('image'), sendImage);
 router.route("/delete-message/:messageId").delete(deleteMsg);
 router.route("/get-messages/:senderId").get(getMessages);
-router.route("/mark-as-seen").put(markAsSeen);
 router.route("/react-on-message/:messageId").put(reactOnMsg);
 router.route("/toggle-highlight/:messageId").put(toggleHighlightMsg);
 
