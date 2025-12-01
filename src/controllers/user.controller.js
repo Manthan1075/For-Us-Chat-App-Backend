@@ -113,17 +113,9 @@ export const getUserProfile = async (req, res) => {
 export const updateUserProfile = async (req, res) => {
   try {
     const { username, bio } = req.body;
-    const profilePhoto = req.file.path || null;
+    const profilePhoto = req.file.buffer || null;
 
     const { userId } = req.params;
-
-    console.log("I AM HERE :", {
-      username,
-      bio,
-      userId,
-      profilePhoto
-    });
-
 
     if (!userId) {
       return res.status(400).json({

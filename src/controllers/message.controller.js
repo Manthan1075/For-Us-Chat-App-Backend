@@ -313,7 +313,7 @@ export const toggleHighlightMsg = async (req, res) => {
 export const sendImage = async (req, res) => {
   try {
     const { receiverId } = req.body
-    const image = req.file.path || null;
+    const image = req.file.buffer || null;
     const userId = req.user._id;
 
     if (!image) {
