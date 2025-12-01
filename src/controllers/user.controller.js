@@ -113,8 +113,6 @@ export const getUserProfile = async (req, res) => {
 export const updateUserProfile = async (req, res) => {
   try {
     const { username, bio } = req.body;
-    const profilePhoto = req.file.buffer || null;
-
     const { userId } = req.params;
 
     if (!userId) {
@@ -124,7 +122,13 @@ export const updateUserProfile = async (req, res) => {
       });
     }
 
-    if (!username && !profilePhoto && !bio) {
+    // Only check for file buffer if file exists
+    let profilePhotoBuffer = null;
+    if (req.file && req.file.buffer) {
+      profilePhotoBuffer = req.file.buffer;
+    }
+
+    if (!username && !profilePhotoBuffer && !bio) {
       return res.status(400).json({
         success: false,
         message:
@@ -141,29 +145,31 @@ export const updateUserProfile = async (req, res) => {
       });
     }
 
-    const existingUsername = await User.findOne({ username });
-
-    if (existingUsername && existingUsername._id.toString() !== userId) {
-      return res.status(409).json({
-        success: false,
-        message: "Username already exists.",
-      });
+    if (username) {
+      const existingUsername = await User.findOne({ username });
+      if (existingUsername && existingUsername._id.toString() !== userId) {
+        return res.status(409).json({
+          success: false,
+          message: "Username already exists.",
+        });
+      }
+      user.username = username;
     }
 
-    let updatedProfilePhoto = {};
-    if (profilePhoto) {
-      updatedProfilePhoto = await uploadImage(profilePhoto);
-      if (!updatedProfilePhoto) {
+    if (bio) {
+      user.bio = bio;
+    }
+
+    if (profilePhotoBuffer) {
+      const updatedProfilePhoto = await uploadImage(profilePhotoBuffer);
+      if (!updatedProfilePhoto || !updatedProfilePhoto.url) {
         return res.status(500).json({
           success: false,
           message: "Failed to upload profile photo.",
         });
       }
+      user.profilePhoto = updatedProfilePhoto.url;
     }
-
-    user.username = username || user.username;
-    user.profilePhoto = updatedProfilePhoto.url || user.profilePhoto;
-    user.bio = bio || user.bio;
 
     await user.save();
 
