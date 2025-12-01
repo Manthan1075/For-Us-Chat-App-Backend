@@ -58,6 +58,13 @@ export const socketHandler = (io) => {
       }
     })
 
+    socket.on("delivered_message", (data) => {
+      const receiverSocket = getSocketId(data.receiver);
+      if (receiverSocket) {
+        io.to(receiverSocket).emit("delivered_message", data);
+      }
+    })
+
     socket.on("typing", (data) => {
       const receiverSocket = getSocketId(data.receiver);
       if (receiverSocket) {

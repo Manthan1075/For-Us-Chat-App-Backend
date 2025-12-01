@@ -191,7 +191,7 @@ export const getMessages = async (req, res) => {
         receiver: receiverId,
         isSeen: false,
       },
-      { $set: { isSeen: true } }
+      { $set: { isSeen: true, isDelivered: true } }
     );
 
     const messages = await Message.find(filter)
