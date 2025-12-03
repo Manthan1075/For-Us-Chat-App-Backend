@@ -122,7 +122,6 @@ export const updateUserProfile = async (req, res) => {
       });
     }
 
-    // Only check for file buffer if file exists
     let profilePhotoBuffer = null;
     if (req.file && req.file.buffer) {
       profilePhotoBuffer = req.file.buffer;
