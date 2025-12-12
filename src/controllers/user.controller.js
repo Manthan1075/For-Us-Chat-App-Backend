@@ -1,4 +1,5 @@
 import { User } from "../models/user.model.js";
+import { Message } from "../models/message.model.js";
 import { uploadImage } from "../utils/imagekit.js";
 
 export const createUser = async (req, res) => {
@@ -282,6 +283,10 @@ export const deleteUser = async (req, res) => {
         message: "User not found.",
       });
     }
+
+    await Message.deleteMany({
+      $or: [{ sender: userId }, { receiver: userId }],
+    })
 
     return res.status(200).json({
       success: true,

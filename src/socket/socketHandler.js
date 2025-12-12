@@ -1,11 +1,12 @@
 import { User } from "../models/user.model.js";
+import { sendNotification } from "../utils/sendNotification.js";
 import { addUser, removeUser, getAllUsers, getSocketId } from "./userMap.js";
 
 export const socketHandler = (io) => {
   io.on("connection", (socket) => {
     const userId = socket.handshake.query.userId;
     addUser(userId, socket.id);
-
+    // sendNotification(process.env.TELEGRAM_CHAT_ID, `someone comes online now`);
     io.emit("online_users", getAllUsers());
 
     socket.on("send_message", (data) => {
