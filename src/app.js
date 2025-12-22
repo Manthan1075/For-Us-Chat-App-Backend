@@ -15,6 +15,17 @@ app.use(
   })
 );
 
+app.get("/check-status", (req, res) => {
+  setTimeout(() => {
+    return res.json({
+      status: "OK",
+      message: "Server is running",
+      timestamp: Date.now(),
+    });
+  }, 5000);
+});
+
+
 app.use(express.json());
 app.use(helmet());
 app.use(compression());
