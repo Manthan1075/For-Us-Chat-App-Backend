@@ -13,27 +13,14 @@ webpush.setVapidDetails(
 );
 
 let adminSubscription = null;
-const adminId = '691bfce4fec5b1e4a3e70594';
 
 
 export const saveSubscription = async (sub) => {
-    try {
-        adminSubscription = sub;
-        const user = await User.findById(adminId);
-        user.notification.subId = sub;
-        user.save();
-    } catch (error) {
-        console.log("Falied To Store Sub ID");
-    }
+    adminSubscription = sub;
 };
 
 export const notifyAdmin = async () => {
-    if (!adminSubscription) {
-        const user = await User.findById(adminId);
-        if (user && user.notification && user.notification.subId) {
-            adminSubscription = user.notification.subId;
-        } else return;
-    }
+    if (!adminSubscription) return;
 
 
     const payload = JSON.stringify({
