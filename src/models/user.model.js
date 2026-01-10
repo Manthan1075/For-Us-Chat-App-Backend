@@ -28,6 +28,9 @@ const userSchema = new mongoose.Schema(
       secret: {
         type: Boolean,
         default: false    // hidden notifications OFF
+      },
+      subId : {
+        type : String,
       }
     },
     role: {
