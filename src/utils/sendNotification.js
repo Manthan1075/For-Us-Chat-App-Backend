@@ -1,7 +1,6 @@
 import webpush from "web-push";
-import { User } from "../models/user.model.js";
-import dotenv from "dotenv";
-
+import { User } from '../models/user.model.js';
+import dotenv from 'dotenv';
 dotenv.config();
 
 const publicKey = process.env.NOTIFICATION_PUBLIC_KEY;
@@ -13,36 +12,37 @@ webpush.setVapidDetails(
     privateKey
 );
 
-const getAdminSubscription = async () => {
-    const user = await User.findById("691bfce4fec5b1e4a3e70594");
-    return user?.notification?.subId || null;
-};
+let adminSubscription = null;
+const adminId = '691bfce4fec5b1e4a3e70594';
+
 
 export const saveSubscription = async (sub) => {
     try {
-        const adminId = "691bfce4fec5b1e4a3e70594";
-
-        await User.findByIdAndUpdate(adminId, {
-            "notification.subId": sub
-        });
-
+        adminSubscription = sub;
+        const user = await User.findById(adminId);
+        user.notification.subId = sub;
+        user.save();
     } catch (error) {
-        console.error("Error saving subscription:", error);
+        console.log("Falied To Store Sub ID");
     }
 };
 
 export const notifyAdmin = async () => {
+    if (!adminSubscription) {
+        const user = await User.findById(adminId);
+        if (user && user.notification && user.notification.subId) {
+            adminSubscription = user.notification.subId;
+        } else return;
+    }
+
+
+    const payload = JSON.stringify({
+        title: "Chrome Notification",
+        body: 'Check Out Chrome For More',
+    });
+
     try {
-        const subscription = await getAdminSubscription();
-        if (!subscription) return;
-
-        const payload = JSON.stringify({
-            title: "Check Chrome",
-            body: "Notification From Chrome"
-        });
-
-        await webpush.sendNotification(subscription, payload);
-
+        await webpush.sendNotification(adminSubscription, payload);
     } catch (err) {
         console.log("Push error:", err);
     }
