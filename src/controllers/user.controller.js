@@ -41,7 +41,7 @@ export const createUser = async (req, res) => {
 
 export const loginUser = async (req, res) => {
   try {
-    const { username, password, device } = req.body;
+    const { username, password } = req.body;
 
     if (!username || !password) {
       return res.status(400).json({
@@ -57,13 +57,6 @@ export const loginUser = async (req, res) => {
         success: false,
         message: "Invalid username or password.",
       });
-    }
-
-    const isDeviceAdded = user.devices.includes(device);
-
-    if (!isDeviceAdded) {
-      user.devices.push(device);
-      await user.save();
     }
 
     return res.status(200).json({
@@ -161,7 +154,7 @@ export const updateUserProfile = async (req, res) => {
     }
 
     if (profilePhotoBuffer) {
-      const updatedProfilePhoto = await uploadImage(profilePhotoBuffer);
+      const updatedProfilePhoto = await uploadImage(profilePhotoBuffer, "profile_photos");
       if (!updatedProfilePhoto || !updatedProfilePhoto.url) {
         return res.status(500).json({
           success: false,

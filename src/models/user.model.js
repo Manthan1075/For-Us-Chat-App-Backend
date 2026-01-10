@@ -20,20 +20,21 @@ const userSchema = new mongoose.Schema(
     bio: {
       type: String,
     },
-    isNotificationOn: {
-      type: Boolean,
-      default: true,
+   notification: {
+      enabled: {
+        type: Boolean,
+        default: true     // normal notifications ON
+      },
+      secret: {
+        type: Boolean,
+        default: false    // hidden notifications OFF
+      }
     },
     role: {
       type: String,
       enum: ["user", "admin"],
       default: "user",
     },
-    devices: [
-      {
-        type: String,
-      },
-    ],
   },
   { timestamps: true }
 );

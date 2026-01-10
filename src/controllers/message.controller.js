@@ -366,3 +366,61 @@ export const sendImage = async (req, res) => {
     })
   }
 }
+
+export const sendDrawing = async (req, res) => {
+  try {
+    const { receiverId, image } = req.body
+    const userId = req.user._id;
+
+    if (!image) {
+      return res.status(400).json({
+        success: false,
+        message: "Image is required.",
+      });
+    }
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: "User Not Found!",
+      });
+    }
+
+    const uploadedImage = await uploadImage(image, "drawings");
+
+    if (!uploadedImage) {
+      return res.status(400).json({
+        success: false,
+        message: "Failed To Sent a Image Please Try Again"
+      })
+    }
+
+    const response = await Message.create({
+      image: uploadedImage.url,
+      sender: userId,
+      receiver: receiverId,
+      isDrawing: true,
+    })
+
+    if (!response) {
+      return res.status(400).json({
+        success: false,
+        message: "Failed To Sent a Image Please Try Again"
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Image Sent Successfully",
+      data: response,
+    });
+
+  } catch (error) {
+    console.log("Error While Uploading Image : ", error)
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Failed To Sent a Image Please Try Again"
+    })
+  }
+}
+

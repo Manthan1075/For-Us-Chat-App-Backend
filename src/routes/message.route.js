@@ -4,6 +4,7 @@ import {
   editMsg,
   getMessages,
   reactOnMsg,
+  sendDrawing,
   sendImage,
   sendMsg,
   toggleHighlightMsg,
@@ -18,6 +19,7 @@ router.use(authMiddleware);
 router.route("/send-message").post(sendMsg);
 router.route("/edit-message/:messageId").put(editMsg);
 router.route('/send-image').post(upload.single('image'), sendImage);
+router.route('/send-drawing').post(sendDrawing);
 router.route("/delete-message/:messageId").delete(deleteMsg);
 router.route("/get-messages/:senderId").get(getMessages);
 router.route("/react-on-message/:messageId").put(reactOnMsg);

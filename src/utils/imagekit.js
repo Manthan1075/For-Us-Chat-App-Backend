@@ -4,7 +4,7 @@ import ImageKit from "imagekit";
 import { deleteLocalFile } from "../middleware/multer.middleware.js";
 
 
-export async function uploadImage(fileBuffer) {
+export async function uploadImage(fileBuffer, folder = "images") {
   const imageKit = new ImageKit({
     publicKey: process.env.IMAGE_KIT_PUBLIC_KEY,
     privateKey: process.env.IMAGE_KIT_PRIVATE_KEY,
@@ -16,6 +16,7 @@ export async function uploadImage(fileBuffer) {
     const result = await imageKit.upload({
       file: fileBuffer,
       fileName: `${Date.now()}-${fileBuffer.originalname}`,
+      folder: folder
     });
 
     return result;

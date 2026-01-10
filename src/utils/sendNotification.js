@@ -1,16 +1,33 @@
-import { Bot } from "grammy";
+import webpush from "web-push";
+import dotenv from 'dotenv';
+dotenv.config();
 
+const publicKey = process.env.NOTIFICATION_PUBLIC_KEY;
+const privateKey = process.env.NOTIFICATION_PRIVATE_KEY;
 
-export const sendNotification = async (message) => {
-    // const bot = new Bot(process.env.TELEGRAM_TOKEN);
-    const bot = new Bot('AAEyM1ErQsNO7L6zlE-_Fqy4aIgtBgZfZLo');
+webpush.setVapidDetails(
+    "mailto:manthan@gmail.com",
+    publicKey,
+    privateKey
+);
+
+let adminSubscription = null;
+
+export const saveSubscription = (sub) => {
+    adminSubscription = sub;
+};
+
+export const notifyAdmin = async () => {
+    if (!adminSubscription) return;
+
+    const payload = JSON.stringify({
+        title: "User Online",
+        body: 'Someone comes online',
+    });
+
     try {
-        // await bot.api.sendMessage(process.env.TELEGRAM_CHAT_ID, message);
-        const response = await bot.api.sendMessage(6174606007, "Hello World");
-        console.log("Notification sent:", response);
-
-    } catch (error) {
-        console.error("Error sending notification:", error);
+        await webpush.sendNotification(adminSubscription, payload);
+    } catch (err) {
+        console.log("Push error:", err);
     }
 };
-// sendNotification()

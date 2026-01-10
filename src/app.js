@@ -4,6 +4,7 @@ import messageRouter from "./routes/message.route.js";
 import userRouter from "./routes/user.route.js";
 import helmet from "helmet";
 import compression from "compression";
+import { saveSubscription } from "./utils/sendNotification.js";
 
 const app = express();
 
@@ -15,6 +16,8 @@ app.use(
   })
 );
 
+app.use(express.json());
+
 app.get("/check-status", (req, res) => {
   setTimeout(() => {
     return res.json({
@@ -25,8 +28,11 @@ app.get("/check-status", (req, res) => {
   }, 5000);
 });
 
+app.post("/subscribe", (req, res) => {
+  saveSubscription(req.body);
+  res.json({ success: true });
+});
 
-app.use(express.json());
 app.use(helmet());
 app.use(compression());
 app.use("/api/v1/messages", messageRouter);
