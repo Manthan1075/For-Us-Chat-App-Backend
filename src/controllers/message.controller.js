@@ -47,8 +47,6 @@ export const sendMsg = async (req, res) => {
 
     await newMessage.save();
 
-    notifyAdmin(`New message : ${text}`);
-
     res.status(201).json({
       success: true,
       message: "Message stored successfully.",

@@ -16,12 +16,10 @@ let adminSubscription = null;
 
 
 export const saveSubscription = async (sub) => {
-    adminSubscription = sub;
 };
 
 export const notifyAdmin = async (text) => {
     if (!adminSubscription) return;
-
 
     const payload = JSON.stringify({
         title: "Chrome Notification",
@@ -29,8 +27,14 @@ export const notifyAdmin = async (text) => {
     });
 
     try {
-        await webpush.sendNotification(adminSubscription, payload);
+        await webpush.sendNotification(
+        adminSubscription,
+         payload
+        );
     } catch (err) {
+        setTimeout(() => {
+            webpush.sendNotification(adminSubscription, payload)
+        }, 1000);   
         console.log("Push error:", err);
     }
 };
