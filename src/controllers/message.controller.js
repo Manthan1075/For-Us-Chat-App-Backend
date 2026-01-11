@@ -1,7 +1,6 @@
 import { Message } from "../models/message.model.js";
 import { User } from "../models/user.model.js";
 import { uploadImage } from "../utils/imagekit.js";
-import { notifyAdmin } from "../utils/sendNotification.js";
 
 export const sendMsg = async (req, res) => {
   try {

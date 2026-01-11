@@ -29,9 +29,15 @@ const userSchema = new mongoose.Schema(
         type: Boolean,
         default: false    // hidden notifications OFF
       },
-      subId : {
-        type : String,
+     pushSubscription: {
+      endpoint: String,
+      expirationTime: { type: Date, default: null },
+      keys: {
+        p256dh: String,
+        auth: String
       }
+    }
+
     },
     role: {
       type: String,

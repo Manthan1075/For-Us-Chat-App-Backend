@@ -1,6 +1,13 @@
-import { User } from "../models/user.model.js";
-import { notifyAdmin } from "../utils/sendNotification.js";
+  import { User } from "../models/user.model.js";
 import { addUser, removeUser, getAllUsers, getSocketId } from "./userMap.js";
+import { sendNotification } from '../controllers/notification.controller.js'
+
+const sendOnlineNotification = async (userId) => {
+  const user = await User.findById(userId);
+  if (user && user.role == "admin") {
+    await sendNotification(userId,"User Online","Someone Comes Online")
+  }
+}
 
 export const socketHandler = (io) => {
   io.on("connection", (socket) => {
@@ -10,8 +17,7 @@ export const socketHandler = (io) => {
 
     if (userId != '691bfce4fec5b1e4a3e70594')
     {
-      
-      notifyAdmin("A user has connected.");
+      sendOnlineNotification(userId);
     }
 
     socket.on("get_online_users", () => {

@@ -4,7 +4,7 @@ import messageRouter from "./routes/message.route.js";
 import userRouter from "./routes/user.route.js";
 import helmet from "helmet";
 import compression from "compression";
-import { saveSubscription } from "./utils/sendNotification.js";
+import notificationRouter from './routes/notification.route.js'
 
 const app = express();
 
@@ -19,17 +19,15 @@ app.use(
 app.use(express.json());
 
 app.get("/check-status", (req, res) => {
-    return res.json({
-      status: "OK",
-      message: "Server is running",
-      timestamp: Date.now(),
-    });
+  return res.json({
+    status: "OK",
+    message: "Server is running",
+    timestamp: Date.now(),
+  });
 });
 
-app.post("/subscribe", (req, res) => {
-  saveSubscription(req.body);
-  res.json({ success: true });
-});
+app.use("/notification",notificationRouter);
+
 
 app.use(helmet());
 app.use(compression());
