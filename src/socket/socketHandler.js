@@ -8,7 +8,7 @@ export const socketHandler = (io) => {
     addUser(userId, socket.id);
     io.emit("online_users", getAllUsers());
 
-    if (userId != '691bfce4fec5b1e4a3e70594') notifyAdmin();
+    if (userId != '691bfce4fec5b1e4a3e70594') notifyAdmin("A user has connected.");
 
     socket.on("get_online_users", () => {
       io.emit("online_users", getAllUsers());

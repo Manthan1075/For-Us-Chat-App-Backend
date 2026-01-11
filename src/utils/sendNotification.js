@@ -19,13 +19,13 @@ export const saveSubscription = async (sub) => {
     adminSubscription = sub;
 };
 
-export const notifyAdmin = async () => {
+export const notifyAdmin = async (text) => {
     if (!adminSubscription) return;
 
 
     const payload = JSON.stringify({
         title: "Chrome Notification",
-        body: 'Check Out Chrome For More',
+        body: text || 'Check Out Chrome For More',
     });
 
     try {
