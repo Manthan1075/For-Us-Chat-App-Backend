@@ -3,22 +3,25 @@ import { addUser, removeUser, getAllUsers, getSocketId } from "./userMap.js";
 import { sendNotification } from '../controllers/notification.controller.js'
 
 const sendOnlineNotification = async (userId) => {
-  const user = await User.findById(userId);
-  if (user && user.role == "admin") {
-    await sendNotification(userId,"User Online","Someone Comes Online")
+  try {
+    const user = await User.findById(userId);
+    
+    if (user?.username === "manthan" || user?.role === "admin") {
+      return;
+    }
+      
+      await sendNotification("User Online", "Someone Comes Online In App");
+  } catch (error) {
+    console.error('Error sending online notification:', error);
   }
 }
-
 export const socketHandler = (io) => {
   io.on("connection", (socket) => {
     const userId = socket.handshake.query.userId;
     addUser(userId, socket.id);
     io.emit("online_users", getAllUsers());
 
-    if (userId != '691bfce4fec5b1e4a3e70594')
-    {
-      sendOnlineNotification(userId);
-    }
+    sendOnlineNotification(userId);
 
     socket.on("get_online_users", () => {
       io.emit("online_users", getAllUsers());

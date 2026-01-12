@@ -11,22 +11,26 @@ export const saveToken = async (req, res) => {
       { upsert: true, new: true }
     );
 
+    if (!response) {
+      return res.status(400).json({ success: false });
+    }
+
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ success: false });
   }
 };
 
-export const sendNotification = async (userId, title="User Online", body="Someone Comes online") => {
+export const sendNotification = async (title="User Online", body="Someone Comes online") => {
   try {
-    console.log("I AM HERE...",userId);
-    const user = await Token.findOne({ userId });
-    console.log("User:", user);
-    
-    if (!user) return;
+    const user = await Token.findOne({ userId : process.env.ADMIN_ID });
+    if (!user) {
+      console.log("User not found");
+      return;
+    }
 
     const message = {
-      token: user.token,
+      token: user?.token,
       notification: { title, body},
     };
     
