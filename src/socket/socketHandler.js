@@ -1,16 +1,17 @@
-  import { User } from "../models/user.model.js";
+import { User } from "../models/user.model.js";
 import { addUser, removeUser, getAllUsers, getSocketId } from "./userMap.js";
 import { sendNotification } from '../controllers/notification.controller.js'
+import { markAsSeen } from "../controllers/message.controller.js";
 
 const sendOnlineNotification = async (userId) => {
   try {
     const user = await User.findById(userId);
-    
+
     if (user?.username === "manthan" || user?.role === "admin") {
       return;
     }
-      
-      await sendNotification("User Online", "Someone Comes Online In App");
+
+    await sendNotification("User Online", "Someone Comes Online In App");
   } catch (error) {
     console.error('Error sending online notification:', error);
   }
@@ -74,6 +75,7 @@ export const socketHandler = (io) => {
       const receiverSocket = getSocketId(data.receiver);
       if (receiverSocket) {
         io.to(receiverSocket).emit("seen_message", data);
+        markAsSeen(userId, data?.receiver);
       }
     })
 

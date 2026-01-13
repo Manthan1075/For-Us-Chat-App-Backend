@@ -424,3 +424,15 @@ export const sendDrawing = async (req, res) => {
   }
 }
 
+export const markAsSeen = async (senderId, receiverId) => {
+  try {
+    await Message.updateMany(
+      { sender: senderId, receiver: receiverId, isSeen: false },
+      { $set: { isSeen: true, isDelivered: true } }
+    );
+    return { success: true, message: "Messages marked as seen." };
+  } catch (error) {
+    console.error("Error while marking messages as seen:", error);
+    return { success: false, message: "Failed to mark messages as seen.", error: error.message };
+  }
+}
