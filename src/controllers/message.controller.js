@@ -154,7 +154,7 @@ export const deleteMsg = async (req, res) => {
 
 export const getMessages = async (req, res) => {
   try {
-    const { page = 1, limit = 25, isOnlyHighlighted, date } = req.query;
+    const { page = 1, limit = 25, isOnlyHighlighted, date, before, after } = req.query;
     const { senderId } = req.params;
     const receiverId = req.user._id;
 
@@ -164,8 +164,6 @@ export const getMessages = async (req, res) => {
         message: "Sender not found!",
       });
     }
-
-    const skip = (page - 1) * limit;
 
     const filter = {
       $or: [
@@ -185,6 +183,22 @@ export const getMessages = async (req, res) => {
       };
     }
 
+    // Support cursor-based pagination with 'before' parameter
+    if (before) {
+      filter.createdAt = {
+        ...filter.createdAt,
+        $lt: new Date(before),
+      };
+    }
+
+    // Support cursor-based pagination with 'after' parameter
+    if (after) {
+      filter.createdAt = {
+        ...filter.createdAt,
+        $gt: new Date(after),
+      };
+    }
+
     await Message.updateMany(
       {
         sender: senderId,
@@ -194,12 +208,25 @@ export const getMessages = async (req, res) => {
       { $set: { isSeen: true, isDelivered: true } }
     );
 
-    const messages = await Message.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(Number(skip))
-      .limit(Number(limit));
+    // If using cursor-based pagination, don't use skip/limit based on page
+    let messages;
+    if (before || after) {
+      messages = await Message.find(filter)
+        .sort({ createdAt: -1 })
+        .limit(Number(limit));
+    } else {
+      const skip = (page - 1) * limit;
+      messages = await Message.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(Number(skip))
+        .limit(Number(limit));
+    }
 
-    const totalCount = await Message.countDocuments(filter);
+    const totalCount = await Message.countDocuments(
+      filter.createdAt && (before || after) 
+        ? { ...filter, createdAt: undefined, ...(date ? { createdAt: filter.createdAt } : {}) }
+        : filter
+    );
 
     res.status(200).json({
       success: true,

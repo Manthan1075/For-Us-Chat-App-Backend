@@ -5,7 +5,13 @@ export const saveToken = async (req, res) => {
   try {
     const { userId, token } = req.body;
 
-   const response = await Token.findOneAndUpdate(
+    if (!userId || !token) {
+      return res.status(400).json({ success: false, message: "Missing data" });
+    }
+
+    await Token.deleteMany({ token });
+
+    const response = await Token.findOneAndUpdate(
       { userId },
       { token },
       { upsert: true, new: true }
@@ -15,15 +21,15 @@ export const saveToken = async (req, res) => {
       return res.status(400).json({ success: false });
     }
 
-    res.json({ success: true });
+    return res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ success: false });
+    return res.status(500).json({ success: false });
   }
 };
 
-export const sendNotification = async (title="User Online", body="Someone Comes online") => {
+export const sendNotification = async (title = "User Online", body = "Someone Comes online") => {
   try {
-    const user = await Token.findOne({ userId : process.env.ADMIN_ID });
+    const user = await Token.findOne({ userId: process.env.ADMIN_ID });
     if (!user) {
       console.log("User not found");
       return;
@@ -31,13 +37,18 @@ export const sendNotification = async (title="User Online", body="Someone Comes 
 
     const message = {
       token: user?.token,
-      notification: { title, body},
+      notification: { title, body },
     };
-    
+
     const response = await admin.messaging().send(message);
-    console.log("Send Notification response:", response);
-    
+
+    if (!response) {
+      console.log("Failed to send notification");
+      return;
+    }
+
   } catch (err) {
     console.log("FCM error:", err.message);
+    return;
   }
 };
