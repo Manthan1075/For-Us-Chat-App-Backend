@@ -2,6 +2,7 @@ import express from "express";
 import {
   deleteMsg,
   editMsg,
+  getMedia,
   getMessages,
   reactOnMsg,
   sendDrawing,
@@ -18,10 +19,11 @@ router.use(authMiddleware);
 
 router.route("/send-message").post(sendMsg);
 router.route("/edit-message/:messageId").put(editMsg);
-router.route('/send-image').post(upload.single('image'), sendImage);
-router.route('/send-drawing').post(sendDrawing);
+router.route("/send-image").post(upload.single("image"), sendImage);
+router.route("/send-drawing").post(sendDrawing);
 router.route("/delete-message/:messageId").delete(deleteMsg);
-router.route("/get-messages/:senderId").get(getMessages);
+router.route("/get-messages").get(getMessages);
+router.route("/get-media/:userId").get(getMedia);
 router.route("/react-on-message/:messageId").put(reactOnMsg);
 router.route("/toggle-highlight/:messageId").put(toggleHighlightMsg);
 
