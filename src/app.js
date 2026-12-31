@@ -7,10 +7,10 @@ import messageRouter from "./routes/message.route.js";
 import userRouter from "./routes/user.route.js";
 import conversationRouter from "./routes/conversation.route.js";
 import notificationRouter from "./routes/notification.route.js";
+import { allowedOrigins } from "./config/allowedOrigins.js";
 
 dotenv.config();
 const app = express();
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean);
 
 const loginAttempts = new Map();
 const loginLimiter = (req, res, next) => {
@@ -41,7 +41,7 @@ app.use(compression());
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error("Origin is not allowed."));
+    return callback(null, false);
   },
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],

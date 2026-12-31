@@ -6,13 +6,12 @@ import { socketHandler } from "./socket/socketHandler.js";
 import { Server } from "socket.io";
 import { User } from "./models/user.model.js";
 import { hashPassword } from "./utils/auth.js";
+import { allowedOrigins } from "./config/allowedOrigins.js";
 dotenv.config();
 
 const port = process.env.PORT || 5600;
 
 const server = http.createServer(app);
-
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((origin) => origin.trim()).filter(Boolean);
 
 async function bootstrapFirstAdmin() {
   if (await User.exists({})) return;
