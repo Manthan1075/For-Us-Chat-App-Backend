@@ -2,8 +2,8 @@ import express from "express";
 import {
   deleteMsg,
   editMsg,
-  getMedia,
   getMessages,
+  markConversationRead,
   reactOnMsg,
   sendDrawing,
   sendImage,
@@ -12,19 +12,18 @@ import {
 } from "../controllers/message.controller.js";
 import { authMiddleware } from "../middleware/auth.middleware.js";
 import { upload } from "../middleware/multer.middleware.js";
+import { createRateLimit } from "../middleware/rateLimit.middleware.js";
 
 const router = express.Router();
-
 router.use(authMiddleware);
-
-router.route("/send-message").post(sendMsg);
-router.route("/edit-message/:messageId").put(editMsg);
-router.route("/send-image").post(upload.single("image"), sendImage);
-router.route("/send-drawing").post(sendDrawing);
-router.route("/delete-message/:messageId").delete(deleteMsg);
-router.route("/get-messages").get(getMessages);
-router.route("/get-media/:userId").get(getMedia);
-router.route("/react-on-message/:messageId").put(reactOnMsg);
-router.route("/toggle-highlight/:messageId").put(toggleHighlightMsg);
+router.post("/", createRateLimit({ max: 60, windowMs: 60_000 }), sendMsg);
+router.get("/:conversationId/messages", getMessages);
+router.post("/:conversationId/read", markConversationRead);
+router.post("/image", createRateLimit({ max: 20, windowMs: 60_000 }), upload.single("image"), sendImage);
+router.post("/drawing", createRateLimit({ max: 20, windowMs: 60_000 }), upload.single("image"), sendDrawing);
+router.put("/:messageId", editMsg);
+router.delete("/:messageId", deleteMsg);
+router.put("/:messageId/reaction", reactOnMsg);
+router.put("/:messageId/highlight", toggleHighlightMsg);
 
 export default router;

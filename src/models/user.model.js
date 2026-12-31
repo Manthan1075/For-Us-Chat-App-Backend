@@ -20,25 +20,7 @@ const userSchema = new mongoose.Schema(
     bio: {
       type: String,
     },
-   notification: {
-      enabled: {
-        type: Boolean,
-        default: true     // normal notifications ON
-      },
-      secret: {
-        type: Boolean,
-        default: false    // hidden notifications OFF
-      },
-     pushSubscription: {
-      endpoint: String,
-      expirationTime: { type: Date, default: null },
-      keys: {
-        p256dh: String,
-        auth: String
-      }
-    }
-
-    },
+    notificationEnabled: { type: Boolean, default: false },
     role: {
       type: String,
       enum: ["user", "admin"],

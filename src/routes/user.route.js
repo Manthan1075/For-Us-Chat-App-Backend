@@ -4,30 +4,27 @@ import {
   createUser,
   deleteUser,
   getAllUsers,
+  getCurrentUser,
   getUserProfile,
   loginUser,
-  toggleNotification,
-  updateLastSeen,
+  logoutUser,
+  updateNotificationPreference,
   updateUserProfile,
 } from "../controllers/user.controller.js";
 import { upload } from "../middleware/multer.middleware.js";
-import { adminAuth } from "../middleware/adminAuth.middleware.js";
-import { authMiddleware } from "../middleware/auth.middleware.js";
+import { authMiddleware, requireAdmin } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
-
-router.route("/register").post(authMiddleware, createUser);
-router.route("/login").post(loginUser);
-router.route("/get-profile/:userId").get(authMiddleware, getUserProfile);
-router.route("/get-all-users").get(authMiddleware, getAllUsers);
-router
-  .route("/update-profile/:userId")
-  .put(upload.single("profilePhoto"), authMiddleware, updateUserProfile);
-router.route("/delete-user/:userId").delete(authMiddleware, deleteUser);
-router.route("/change-password/:userId").put(authMiddleware, changePassword);
-router
-  .route("/toggle-notification/:userId")
-  .put(authMiddleware, toggleNotification);
-router.route("/update-last-seen").put(authMiddleware, updateLastSeen);
+router.post("/login", loginUser);
+router.use(authMiddleware);
+router.get("/me", getCurrentUser);
+router.post("/logout", logoutUser);
+router.post("/register", requireAdmin, createUser);
+router.get("/get-profile/:userId", getUserProfile);
+router.get("/get-all-users", getAllUsers);
+router.put("/update-profile/:userId", upload.single("profilePhoto"), updateUserProfile);
+router.delete("/delete-user/:userId", deleteUser);
+router.put("/change-password", changePassword);
+router.put("/notification-preference", updateNotificationPreference);
 
 export default router;

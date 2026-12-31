@@ -1,114 +1,96 @@
 import { User } from "../models/user.model.js";
-import { addUser, removeUser, getAllUsers, getSocketId } from "./userMap.js";
-import { sendNotification } from '../controllers/notification.controller.js'
-import { markAsSeen } from "../controllers/message.controller.js";
+import { Conversation } from "../models/conversation.model.js";
+import { addUser, removeUser, getAllUsers } from "./userMap.js";
+import { bearerToken, resolveSession } from "../utils/auth.js";
+import { Message } from "../models/message.model.js";
+import mongoose from "mongoose";
+import { registerGameEvents } from "./gameManager.js";
 
-const sendOnlineNotification = async (userId) => {
-  try {
-    const user = await User.findById(userId);
+const userRoom = (userId) => `user:${userId}`;
+const conversationRoom = (conversationId) => `conversation:${conversationId}`;
 
-    if (user?.username === "manthan" || user?.role === "admin") {
-      return;
-    }
-
-    await sendNotification("User Online", "Someone Comes Online In App");
-  } catch (error) {
-    console.error('Error sending online notification:', error);
-  }
-}
 export const socketHandler = (io) => {
-  io.on("connection", (socket) => {
-    const userId = socket.handshake.query.userId;
+  io.use(async (socket, next) => {
+    try {
+      const token = socket.handshake.auth?.token || bearerToken({ headers: socket.handshake.headers });
+      const resolved = await resolveSession(token);
+      if (!resolved) return next(new Error("Authentication required"));
+      socket.userId = String(resolved.user._id);
+      socket.userRole = resolved.user.role;
+      return next();
+    } catch (error) {
+      console.error("Socket authentication failed:", error);
+      return next(new Error("Authentication failed"));
+    }
+  });
+
+  io.on("connection", async (socket) => {
+    const userId = socket.userId;
+    socket.join(userRoom(userId));
     addUser(userId, socket.id);
     io.emit("online_users", getAllUsers());
+    registerGameEvents(io, socket);
 
-    sendOnlineNotification(userId);
+    socket.on("get_online_users", () => socket.emit("online_users", getAllUsers()));
 
-    socket.on("get_online_users", () => {
-      io.emit("online_users", getAllUsers());
-    });
-
-    socket.on("send_message", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("receive_message", data);
-      }
-    });
-
-    socket.on("edit_message", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("edit_message", data);
-      }
-    });
-
-    socket.on("delete_message", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("delete_message", data);
-      }
-    });
-
-    socket.on("message_reacted", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("message_reacted", data);
-      }
-    });
-
-    socket.on("highlight_message", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("highlight_message", data);
-      }
-    });
-
-    socket.on("image_message", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("image_message", data);
-      }
-    });
-
-    socket.on("seen_message", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("seen_message", data);
-        markAsSeen(userId, data?.receiver);
-      }
-    })
-
-    socket.on("delivered_message", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("delivered_message", data);
-      }
-    })
-
-    socket.on("typing", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("typing", data);
-      }
-    })
-    socket.on("drawing", (data) => {
-      const receiverSocket = getSocketId(data.receiver);
-      if (receiverSocket) {
-        io.to(receiverSocket).emit("drawing", data);
-      }
-    })
-
-    socket.on("disconnect", async () => {
-      removeUser(socket.id);
-
-      if (userId) {
-        await User.findByIdAndUpdate(userId, {
-          lastSeen: new Date(),
+    socket.on("join_conversation", async ({ conversationId } = {}) => {
+      if (!mongoose.isValidObjectId(conversationId)) return;
+      const member = await Conversation.exists({ _id: conversationId, "participants.user": userId });
+      if (!member) return;
+      socket.join(conversationRoom(conversationId));
+      const undelivered = await Message.find({
+        conversation: conversationId,
+        sender: { $ne: userId },
+        deliveredTo: { $ne: userId },
+        isDeleted: false,
+      }).select("_id").lean();
+      if (undelivered.length) {
+        await Message.updateMany(
+          { _id: { $in: undelivered.map((message) => message._id) } },
+          { $addToSet: { deliveredTo: userId } },
+        );
+        io.to(conversationRoom(conversationId)).emit("messages:delivered", {
+          conversationId,
+          userId,
+          messageIds: undelivered.map((message) => String(message._id)),
         });
       }
+    });
 
-      io.emit("online_users", getAllUsers());
+    socket.on("leave_conversation", ({ conversationId } = {}) => {
+      if (mongoose.isValidObjectId(conversationId)) socket.leave(conversationRoom(conversationId));
+    });
+
+    socket.on("typing", async ({ conversationId, isTyping } = {}) => {
+      if (!mongoose.isValidObjectId(conversationId)) return;
+      const member = await Conversation.exists({ _id: conversationId, "participants.user": userId });
+      if (member) {
+        socket.to(conversationRoom(conversationId)).emit("typing", {
+          conversationId,
+          userId,
+          isTyping: Boolean(isTyping),
+        });
+      }
+    });
+
+    socket.on("drawing", async ({ conversationId, drawing } = {}) => {
+      if (!mongoose.isValidObjectId(conversationId)) return;
+      const member = await Conversation.exists({ _id: conversationId, "participants.user": userId });
+      if (member) socket.to(conversationRoom(conversationId)).emit("drawing", {
+        conversationId,
+        userId,
+        drawing: Boolean(drawing),
+      });
+    });
+
+    socket.on("disconnect", async () => {
+      const becameOffline = removeUser(userId, socket.id);
+      if (becameOffline) {
+        await User.findByIdAndUpdate(userId, { lastSeen: new Date() });
+        io.emit("online_users", getAllUsers());
+      }
     });
   });
 };
+
+export { userRoom, conversationRoom };

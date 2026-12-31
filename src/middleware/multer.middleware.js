@@ -1,28 +1,13 @@
-import { unlinkSync } from "fs";
 import multer from "multer";
-import { fileURLToPath } from "url";
-import path from "path";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const storage = multer.memoryStorage();
 
-const storage = multer.memoryStorage({
-  destination: function (req, file, cb) {
-    const uploadPath = path.join(__dirname, "../../public/temp");
-    cb(null, uploadPath);
-  },
-
-  filename: function (req, file, cb) {
-    cb(null, Date.now() + "-" + file.originalname);
+export const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (!allowedTypes.has(file.mimetype)) return callback(new Error("Upload a JPEG, PNG, WebP, or GIF image."));
+    return callback(null, true);
   },
 });
-
-export const deleteLocalFile = async (filePath) => {
-  try {
-    unlinkSync(filePath);
-  } catch (error) {
-    console.error("Failed To Delete Local File");
-  }
-};
-
-export const upload = multer({ storage });

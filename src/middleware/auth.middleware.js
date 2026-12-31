@@ -1,33 +1,25 @@
-import { User } from "../models/user.model.js";
+import { bearerToken, resolveSession } from "../utils/auth.js";
 
 export const authMiddleware = async (req, res, next) => {
   try {
-    const userId = req.params.userId || req.headers["userid"];
-
-    console.log("Authenticating User ID ::AUTH Middleware", userId);
-
-    if (!userId) {
-      return res
-        .status(401)
-        .json({ message: "User Is Not Authorized! Id Not Found" });
+    const token = bearerToken(req);
+    const resolved = await resolveSession(token);
+    if (!resolved) {
+      return res.status(401).json({ success: false, message: "Authentication required." });
     }
-
-    const user = await User.findById(userId);
-
-    if (!user) {
-      return res
-        .status(401)
-        .json({ success: false, message: "User Is Not Authorized" });
-    }
-
-    req.user = user;
-
-    next();
+    req.user = resolved.user;
+    req.session = resolved.session;
+    req.authToken = token;
+    return next();
   } catch (error) {
-    console.log("Failed To Authenticate User ::", error);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-    });
+    console.error("Failed to authenticate request:", error);
+    return res.status(500).json({ success: false, message: "Internal server error." });
   }
+};
+
+export const requireAdmin = (req, res, next) => {
+  if (req.user?.role !== "admin") {
+    return res.status(403).json({ success: false, message: "Administrator access required." });
+  }
+  return next();
 };
