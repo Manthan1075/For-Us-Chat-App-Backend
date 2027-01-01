@@ -15,14 +15,14 @@ const publicUser = (user) => {
   return value;
 };
 
-const usernamePattern = /^[\p{L}\p{N}_.-]{3,32}$/u;
+const usernamePattern = /^[\p{L}\p{N}_.-]{6,32}$/u;
 
 export const createUser = async (req, res) => {
   try {
     const username = String(req.body.username || "").trim();
     const password = String(req.body.password || "");
-    if (!usernamePattern.test(username) || password.length < 10 || password.length > 128) {
-      return res.status(400).json({ success: false, message: "Use a 3–32 character username and a password of at least 10 characters." });
+    if (!usernamePattern.test(username) || password.length < 6 || password.length > 128) {
+      return res.status(400).json({ success: false, message: "Use a 6–32 character username and a password of at least 6 characters." });
     }
     const existingUser = await User.findOne({ username });
     if (existingUser) return res.status(409).json({ success: false, message: "Username already exists." });
@@ -85,7 +85,7 @@ export const updateUserProfile = async (req, res) => {
 
     if (Object.hasOwn(req.body, "username")) {
       const username = String(req.body.username || "").trim();
-      if (!usernamePattern.test(username)) return res.status(400).json({ success: false, message: "Username must be 3–32 characters." });
+      if (!usernamePattern.test(username)) return res.status(400).json({ success: false, message: "Username must be 6–32 characters." });
       const existing = await User.findOne({ username, _id: { $ne: user._id } });
       if (existing) return res.status(409).json({ success: false, message: "Username already exists." });
       user.username = username;
@@ -135,8 +135,8 @@ export const deleteUser = async (req, res) => {
 
 export const changePassword = async (req, res) => {
   const { oldPassword, newPassword } = req.body;
-  if (typeof oldPassword !== "string" || typeof newPassword !== "string" || newPassword.length < 10 || newPassword.length > 128) {
-    return res.status(400).json({ success: false, message: "New password must contain at least 10 characters." });
+  if (typeof oldPassword !== "string" || typeof newPassword !== "string" || newPassword.length < 6 || newPassword.length > 128) {
+    return res.status(400).json({ success: false, message: "New password must contain at least 6 characters." });
   }
   const verification = await verifyPassword(oldPassword, req.user.password);
   if (!verification.valid) return res.status(401).json({ success: false, message: "Current password is incorrect." });
@@ -147,7 +147,11 @@ export const changePassword = async (req, res) => {
 };
 
 export const getAllUsers = async (req, res) => {
-  const users = await User.find({ _id: { $ne: req.user._id } })
+  const userFilter = { _id: { $ne: req.user._id } };
+  // Keep the reserved test account available to admins, but out of every
+  // user picker and directory served to regular users.
+  if (req.user.role !== "admin") userFilter.username = { $not: /^test$/i };
+  const users = await User.find(userFilter)
     .select("username profilePhoto bio lastSeen role")
     .sort({ username: 1 })
     .lean();

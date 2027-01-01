@@ -18,7 +18,7 @@ IMAGE_KIT_PRIVATE_KEY=
 IMAGE_KIT_URL_ENDPOINT=
 ```
 
-For a new database with no users, set the initial admin variables (password at least 10 characters) to create the first administrator at startup. They are ignored once any account exists. Remove these two variables after the first successful deploy. On startup, old plaintext passwords are upgraded to scrypt hashes before the server accepts requests.
+For a new database with no users, set the initial admin variables (password at least 6 characters) to create the first administrator at startup. They are ignored once any account exists. Remove these two variables after the first successful deploy. On startup, old plaintext passwords are upgraded to scrypt hashes before the server accepts requests.
 
 ImageKit keys are required for image and drawing uploads. Without them, text chat works but media uploads fail. Push notifications are optional; set Firebase service-account JSON in Render's secret environment variables and provide the web Firebase values in Vercel.
 

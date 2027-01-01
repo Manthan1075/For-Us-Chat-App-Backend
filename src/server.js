@@ -17,7 +17,7 @@ async function bootstrapFirstAdmin() {
   if (await User.exists({})) return;
   const username = String(process.env.INITIAL_ADMIN_USERNAME || "").trim();
   const password = process.env.INITIAL_ADMIN_PASSWORD || "";
-  if (!username || password.length < 10) {
+  if (!username || password.length < 6) {
     console.warn("No accounts exist. Set INITIAL_ADMIN_USERNAME and INITIAL_ADMIN_PASSWORD to create the first administrator.");
     return;
   }
