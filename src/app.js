@@ -12,30 +12,6 @@ import { allowedOrigins } from "./config/allowedOrigins.js";
 dotenv.config();
 const app = express();
 
-const loginAttempts = new Map();
-const loginLimiter = (req, res, next) => {
-  const now = Date.now();
-  const key = req.ip || req.socket.remoteAddress || "unknown";
-  let bucket = loginAttempts.get(key);
-  if (!bucket || now - bucket.startedAt >= 15 * 60 * 1000) bucket = { startedAt: now, count: 0 };
-  if (bucket.count >= 12) return res.status(429).json({ success: false, message: "Too many login attempts. Try again in 15 minutes." });
-  loginAttempts.set(key, bucket);
-  res.once("finish", () => {
-    if (res.statusCode !== 401) return;
-    const failedAt = Date.now();
-    const latest = loginAttempts.get(key);
-    const failures = !latest || failedAt - latest.startedAt >= 15 * 60 * 1000
-      ? { startedAt: failedAt, count: 1 }
-      : { ...latest, count: latest.count + 1 };
-    loginAttempts.set(key, failures);
-    if (loginAttempts.size > 5000) {
-      for (const [ip, item] of loginAttempts) if (failedAt - item.startedAt >= 15 * 60 * 1000) loginAttempts.delete(ip);
-      while (loginAttempts.size > 5000) loginAttempts.delete(loginAttempts.keys().next().value);
-    }
-  });
-  return next();
-};
-
 app.use(helmet());
 app.use(compression());
 app.use(cors({
@@ -49,7 +25,6 @@ app.use(cors({
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/check-status", (_req, res) => res.json({ status: "OK", message: "Server is running", timestamp: Date.now() }));
-app.use("/api/v1/users/login", loginLimiter);
 app.use("/notification", notificationRouter);
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/conversations", conversationRouter);

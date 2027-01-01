@@ -180,6 +180,34 @@ export const getMessages = async (req, res) => {
   }
 };
 
+export const getMediaLibrary = async (req, res) => {
+  try {
+    const { type = "all", direction = "all", from, to } = req.query;
+    const filter = {
+      conversation: { $in: await Conversation.find({ "participants.user": req.user._id }).distinct("_id") },
+      image: { $ne: null },
+      isDeleted: false,
+    };
+    if (type === "images") filter.isDrawing = false;
+    if (type === "drawings") filter.isDrawing = true;
+    if (direction === "sent") filter.sender = req.user._id;
+    if (direction === "received") filter.sender = { $ne: req.user._id };
+    if (from || to) {
+      filter.createdAt = {};
+      if (from && Number.isFinite(Date.parse(from))) filter.createdAt.$gte = new Date(from);
+      if (to && Number.isFinite(Date.parse(to))) filter.createdAt.$lte = new Date(`${to}T23:59:59.999`);
+      if (!Object.keys(filter.createdAt).length) delete filter.createdAt;
+    }
+    const messages = await Message.find(filter).sort({ createdAt: -1 }).limit(500)
+      .populate("sender", "username profilePhoto")
+      .populate({ path: "conversation", select: "title isGroup participants", populate: { path: "participants.user", select: "username" } }).lean();
+    return res.json({ success: true, data: messages });
+  } catch (error) {
+    console.error("Could not load media library:", error);
+    return res.status(500).json({ success: false, message: "Could not load media library." });
+  }
+};
+
 export const markConversationRead = async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.conversationId)) return res.status(400).json({ success: false, message: "Invalid conversation." });
   const conversation = await conversationForUser(req.params.conversationId, req.user._id);
